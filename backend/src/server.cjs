@@ -4,6 +4,10 @@ const conectar = require('./config/db.cjs');
 const app = express();
 app.use(express.json());
 
+app.get('/api/v1/health', (req, res) => {
+  res.status(200).json({ estado: 'ok' });
+});
+
 const port = Number(process.env.PORT || 3000);
 
 conectar()
