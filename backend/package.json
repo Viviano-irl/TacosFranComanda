@@ -4,8 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev:hoy": "node src/server.cjs"
+    "test": "node --test test/mesa.test.cjs test/reglas.test.cjs",
+    "dev:hoy": "node src/server.cjs",
+    "start": "node src/server.cjs",
+    "dev": "nodemon src/server.cjs",
+    "seed": "node scripts/seed.cjs",
+    "test:api": "node --test test/api-integracion.cjs"
   },
   "keywords": [],
   "author": "",
