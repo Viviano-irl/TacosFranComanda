@@ -1,0 +1,13 @@
+const express = require('express');
+const cors = require('cors');
+const { fallo, errores } = require('./middlewares/http.cjs');
+const app = express();
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
+app.use(express.json({ limit: '100kb' }));
+app.get('/api/v1/health', (req, res) => res.json({ estado: 'ok' }));
+app.use('/api/v1', require('./routes/auth.cjs'));
+app.use('/api/v1', require('./routes/catalogos.cjs'));
+app.use('/api/v1/pedidos', require('./routes/pedidos.cjs'));
+app.use((req, res, next) => next(fallo(404, 'Ruta inexistente')));
+app.use(errores);
+module.exports = app;
