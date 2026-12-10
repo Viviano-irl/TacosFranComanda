@@ -1,26 +1,19 @@
+import { useOutletContext } from 'react-router-dom';
 import { Link } from "react-router-dom";
 import { pedidos } from "../services/recursos.js";
 import { useConsulta } from "../services/hooks.js";
 import { Espera, Estado, Titulo } from "../components/Comun.jsx";
 import { estados, moneda } from "../services/formato.js";
 
-// Obtiene en paralelo las 5 comandas más recientes y el conteo total por cada estado
-async function cargar() {
-  const [recientes, ...grupos] = await Promise.all([
-    pedidos.buscar({ limit: 5 }),
-    ...estados.map((estado) => pedidos.buscar({ estado, limit: 1 })),
-  ]);
-  return { recientes, grupos };
-}
-
 // Tablero principal con tarjetas métricas por estado y accesos rápidos a pedidos recientes
 export default function Inicio() {
-  const consulta = useConsulta("resumen", cargar);
+  const { rol } = useOutletContext();
+  const consulta = useConsulta("resumen", pedidos.resumen, 5000);
   return (
     <>
       <Titulo
         titulo="Tablero de comandas"
-        accion={
+        accion={["admin", "mesero"].includes(rol) &&
           <Link className="boton primario" to="/pedidos/nuevo">
             + Tomar comanda
           </Link>
@@ -49,7 +42,8 @@ export default function Inicio() {
                     <div>
                       <strong>Mesa {p.mesaId?.numero}</strong>
                       <small>
-                        {p.cantidad} × {p.platilloId?.nombre}
+                        {p.productos?.length ? p.productos.map(x => x.cantidad + ' × ' + x.nombre).join(', ')
+                          : p.cantidad + ' × ' + (p.nombrePlatillo ?? p.platilloId?.nombre)}
                       </small>
                     </div>
                     <Estado valor={p.estado} />

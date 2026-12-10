@@ -33,6 +33,6 @@ r.post('/auth/logout', proteger, async (req, res) => {
 });
 
 // Monta las rutas CRUD de /users en modo totalmente privado
-r.use('/users', recurso(users, esquema));
+r.use('/users', recurso(users, esquema, 'cuenta'));
 
 module.exports = r;

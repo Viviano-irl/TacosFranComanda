@@ -17,8 +17,21 @@ function catalogo(Model, referencia, orden) {
     crear: datos => Model.create(datos),
 
     // Valida los cambios y devuelve el documento actualizado
-    editar: async (id, datos) => existe(await Model.findByIdAndUpdate(id, datos,
-      { new: true, runValidators: true })),
+    async editar(id, datos) {
+      const opciones = { returnDocument: 'after', runValidators: true };
+      if (referencia !== 'platilloId' || !datos.nombre) {
+        return existe(await Model.findByIdAndUpdate(id, datos, opciones));
+      }
+      return mongoose.connection.transaction(async session => {
+        const previo = await existe(await Model.findById(id).session(session));
+        // Fijar el último nombre conocido de los tickets antiguos antes de renombrar.
+        await mongoose.connection.collection('pedidos').updateMany(
+          { platilloId: previo._id, nombrePlatillo: { $exists: false } },
+          { $set: { nombrePlatillo: previo.nombre } }, { session }
+        );
+        return existe(await Model.findByIdAndUpdate(id, datos, { ...opciones, session }));
+      });
+    },
 
     async borrar(id) {
       // La transacción permite revertir el borrado si algún pedido usa el registro
@@ -28,7 +41,9 @@ function catalogo(Model, referencia, orden) {
 
         // Busca el ID en mesaId o platilloId. Si lo encuentra, el error 409
         // cancela la transacción y el registro se conserva en el catálogo
-        const filtro = { [referencia]: borrado._id };
+        const filtro = referencia === 'platilloId'
+          ? { $or: [{ platilloId: borrado._id }, { 'productos.platilloId': borrado._id }] }
+          : { [referencia]: borrado._id };
         if (await mongoose.connection.collection('pedidos').findOne(filtro, { session })) {
           throw fallo(409, 'Hay pedidos que usan este registro');
         }

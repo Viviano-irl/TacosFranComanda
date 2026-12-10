@@ -9,7 +9,7 @@ const app = require('./app.cjs');
 async function iniciar() {
   // Evita arrancar el servidor si no está configurada la clave para firmar tokens JWT
   if (!process.env.JWT_SECRET) {
-    throw new Error('Falta JWT_SECRET en backend/.env');
+    throw Object.assign(new Error(), { code: 'FALTA_JWT_SECRET' });
   }
 
   await conectar();
@@ -23,7 +23,7 @@ async function iniciar() {
 
 // Arranca la aplicación y cierra la conexión de forma limpia si ocurre un fallo al iniciar
 iniciar().catch(async error => {
-  console.error('No se pudo iniciar:', error.message);
+  console.error('No se pudo iniciar:', error.cause?.code || error.code || error.name);
   await mongoose.disconnect();
   process.exitCode = 1;
 });

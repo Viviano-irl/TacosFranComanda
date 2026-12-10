@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test test/mesa.test.cjs test/reglas.test.cjs",
+    "test": "node --test test/mesa.test.cjs test/reglas.test.cjs test/ventas.test.cjs",
     "dev:hoy": "node src/server.cjs",
     "start": "node src/server.cjs",
     "dev": "nodemon src/server.cjs",

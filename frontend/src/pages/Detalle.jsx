@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router-dom';
 import { useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { pedidos } from "../services/recursos.js";
@@ -7,6 +8,7 @@ import { estados, moneda, fecha } from "../services/formato.js";
 
 // Vista tipo ticket con el desglose de la comanda, avance de estado y borrado
 export default function Detalle() {
+  const usuario = useOutletContext();
   const { id } = useParams();
   const nav = useNavigate();
   const a = useAccion();
@@ -26,6 +28,12 @@ export default function Detalle() {
           // Calcula el siguiente paso en el flujo (pendiente -> preparando -> entregado -> pagado)
           const siguiente = estados[estados.indexOf(p.estado) + 1];
 
+          const admin = usuario.rol === 'admin';
+          const modificar = admin || (usuario.rol === 'mesero' &&
+            p.creadoPor === usuario._id && p.estado === 'pendiente');
+          const avanzar = admin || (usuario.rol === 'cocina' &&
+            ['preparando', 'entregado'].includes(siguiente)) ||
+            (usuario.rol === 'cajero' && siguiente === 'pagado');
           return (
             <article className="ticket detalle">
               <div className="acciones">
@@ -37,10 +45,10 @@ export default function Detalle() {
               <h2>
                 Mesa {p.mesaId?.numero} · {p.mesaId?.ubicacion}
               </h2>
-              <p>
-                {p.cantidad} × {p.platilloId?.nombre} ·{" "}
-                {moneda(p.precioUnitario)} c/u
-              </p>
+              {p.productos?.length ? p.productos.map(x => (
+                <p key={x.platilloId}>{x.cantidad} × {x.nombre} · {moneda(x.precioUnitario)} c/u
+                  <strong> = {moneda(x.subtotal)}</strong></p>
+              )) : <p>{p.cantidad} × {p.nombrePlatillo ?? p.platilloId?.nombre} · {moneda(p.precioUnitario)} c/u</p>}
               {p.notas && (
                 <p>
                   <b>Notas:</b> {p.notas}
@@ -55,7 +63,7 @@ export default function Detalle() {
               ) : <fieldset disabled={a.ocupado}>
                 <div className="acciones">
                   {/* Avanza el estado en el servidor y recarga el ticket; desaparece al llegar a pagado */}
-                  {siguiente && (
+                  {avanzar && siguiente && (
                     <button
                       className="primario"
                       onClick={() =>
@@ -67,10 +75,10 @@ export default function Detalle() {
                       {a.ocupado ? "Procesando…" : "Marcar como " + siguiente}
                     </button>
                   )}
-                  <Link to={"/pedidos/" + id + "/editar"}>Editar</Link>
+                  {modificar && <Link to={"/pedidos/" + id + "/editar"}>Editar</Link>}
 
                   {/* Pide confirmación antes de eliminar la comanda y redirige al listado */}
-                  <button
+                  {admin && <button
                     className="peligro"
                     onClick={() => {
                       if (
@@ -86,7 +94,7 @@ export default function Detalle() {
                         });
                     }}>
                     Eliminar
-                  </button>
+                  </button>}
                 </div>
               </fieldset>}
             </article>

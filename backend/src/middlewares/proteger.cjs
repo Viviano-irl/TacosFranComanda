@@ -22,5 +22,6 @@ module.exports = async function proteger(req, res, next) {
 
   // Adjunta el ID del usuario autenticado a la petición para los siguientes controladores
   req.usuario = String(u._id);
+  req.rol = u.rol;
   next();
 };

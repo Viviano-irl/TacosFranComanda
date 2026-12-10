@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 
 const user = new mongoose.Schema(
   {
+    rol: { type: String, enum: ['pendiente', 'admin', 'mesero', 'cocina', 'cajero'], default: 'pendiente' },
     nombre: { type: String, required: true, trim: true },
     // El correo se guarda en minúsculas y con índice único para evitar cuentas duplicadas
     email: { type: String, required: true, unique: true, lowercase: true },

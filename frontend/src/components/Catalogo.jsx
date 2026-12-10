@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router-dom';
 import { useState } from 'react';
 import { Campo, ErrorApi, Espera, Titulo } from './Comun.jsx';
 import { useAccion, useConsulta } from '../services/hooks.js';
@@ -5,6 +6,7 @@ import { useAccion, useConsulta } from '../services/hooks.js';
 // Componente compartido por Mesas y Menú. Cada pantalla proporciona su servicio
 // de API, los campos del formulario y las funciones para mostrar cada registro.
 export default function Catalogo({ titulo, singular, api, campos, describir, fila }) {
+  const admin = useOutletContext().rol === 'admin';
   const consulta = useConsulta(titulo, api.lista);
   const accion = useAccion();
 
@@ -64,7 +66,7 @@ export default function Catalogo({ titulo, singular, api, campos, describir, fil
     <>
       <Titulo
         titulo={titulo}
-        accion={
+        accion={admin &&
           <button
             disabled={accion.ocupado}
             className="primario"
@@ -134,7 +136,7 @@ export default function Catalogo({ titulo, singular, api, campos, describir, fil
                 <h2>{describir(item)}</h2>
                 <p>{fila(item)}</p>
 
-                <div className="acciones">
+                {admin && <div className="acciones">
                   <button disabled={accion.ocupado} onClick={() => editar(item)}>
                     Editar
                   </button>
@@ -145,7 +147,7 @@ export default function Catalogo({ titulo, singular, api, campos, describir, fil
                   >
                     Eliminar
                   </button>
-                </div>
+                </div>}
               </li>
             ))}
           </ul>

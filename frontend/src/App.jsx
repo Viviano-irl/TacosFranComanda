@@ -45,7 +45,7 @@ function Shell({ usuario, salir }) {
             ))}
           </nav>
           <div className="sesion">
-            <Link to="/cuenta">{usuario.nombre}</Link>
+            <Link to="/cuenta">{usuario.nombre} ({usuario.rol})</Link>
             <button
               disabled={a.ocupado}
               onClick={() =>
@@ -61,7 +61,9 @@ function Shell({ usuario, salir }) {
       </header>
       <main className="contenido">
         <ErrorApi mensaje={a.error} />
-        <Outlet />
+        {usuario.rol === "pendiente" ? (
+          <p className="aviso">Cuenta pendiente de autorización. Comparte tu ID con el administrador: {usuario._id}</p>
+        ) : <Outlet context={usuario} />}
       </main>
     </>
   );

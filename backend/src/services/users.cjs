@@ -6,7 +6,7 @@ const { fallo } = require('../middlewares/http.cjs');
 
 //Filtra los datos del usuario para devolver únicamente los campos públicos.
 function publico(u) {
-  return { _id: u._id, nombre: u.nombre, email: u.email };
+  return { _id: u._id, nombre: u.nombre, email: u.email, rol: u.rol };
 }
 
 //Verifica que el usuario autenticado solo consulte o modifique su propia cuenta.
@@ -70,7 +70,7 @@ async function editar(id, datos, usuario) {
     update.$inc = { versionSesion: 1 };
   }
 
-  const u = await User.findByIdAndUpdate(id, update, { new: true });
+  const u = await User.findByIdAndUpdate(id, update, { returnDocument: 'after' });
   if (!u) {
     throw fallo(404, 'Usuario inexistente');
   }
