@@ -28,6 +28,7 @@ export const auth = {
 // Extiende el CRUD de pedidos con búsqueda filtrada y paginada mediante query params
 export const pedidos = {
   ...recurso("pedidos"),
+  resumen: () => solicitar("/pedidos/resumen"),
   buscar: (filtros) => {
     const q = new URLSearchParams(
       Object.entries(filtros).filter(([, v]) => v !== "" && v != null),

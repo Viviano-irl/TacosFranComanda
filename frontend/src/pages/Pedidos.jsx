@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router-dom';
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { pedidos, mesas } from "../services/recursos.js";
@@ -12,6 +13,7 @@ export default function Pedidos() {
   const clave = params.toString();
 
   // Consulta las comandas paginadas (8 por página) cada vez que cambian los parámetros
+  const { rol } = useOutletContext();
   const consulta = useConsulta(
     clave,
     useCallback(
@@ -22,6 +24,7 @@ export default function Pedidos() {
         }),
       [clave],
     ),
+    5000,
   );
 
   // Carga el catálogo de mesas para poblar el selector de filtro
@@ -47,7 +50,7 @@ export default function Pedidos() {
     <>
       <Titulo
         titulo="Comandas"
-        accion={
+        accion={["admin", "mesero"].includes(rol) &&
           <Link className="boton primario" to="/pedidos/nuevo">
             + Nueva comanda
           </Link>
@@ -106,7 +109,7 @@ export default function Pedidos() {
                   <Link className="fila" key={p._id} to={"/pedidos/" + p._id}>
                     <div>
                       <strong>
-                        Mesa {p.mesaId?.numero} · {p.platilloId?.nombre}
+                        Mesa {p.mesaId?.numero} · {p.productos?.length ? p.productos.map(x => x.nombre).join(', ') : p.nombrePlatillo ?? p.platilloId?.nombre}
                       </strong>
                       <small>
                         {p.folio} · {fecha(p.fecha)}

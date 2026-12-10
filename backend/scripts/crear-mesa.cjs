@@ -12,7 +12,7 @@ async function cargarMesa() {
   const mesa = await Mesa.findOneAndUpdate(
     { numero: 1 },
     { $setOnInsert: { numero: 1, capacidad: 4, ubicacion: 'Terraza' } },
-    { upsert: true, new: true, runValidators: true }
+    { upsert: true, returnDocument: 'after', runValidators: true }
   );
 
   console.log('Mesa guardada:', mesa.id, mesa.ubicacion);
@@ -21,7 +21,7 @@ async function cargarMesa() {
 // Ejecutar script y cerrar conexión al terminar
 cargarMesa()
   .catch(error => {
-    console.error(error.message);
+    console.error(error.cause?.code || error.code || error.name);
     process.exitCode = 1;
   })
   .finally(() => mongoose.disconnect());

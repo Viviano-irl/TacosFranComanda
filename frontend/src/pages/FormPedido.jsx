@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router-dom';
 import { useState, useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { mesas, platillos, pedidos } from "../services/recursos.js";
@@ -7,21 +8,35 @@ import { Campo, ErrorApi, Espera, Titulo } from "../components/Comun.jsx";
 
 // Formulario controlado para crear una comanda nueva o editar una existente
 function Editor({ datos, id }) {
+  const usuario = useOutletContext();
   const [ms, ps, original] = datos;
-  const actual = original?.platilloId?._id;
+  const anteriores = original?.productos?.length ? original.productos : original ? [{
+    platilloId: original.platilloId._id, cantidad: original.cantidad,
+    nombre: original.nombrePlatillo ?? original.platilloId.nombre,
+    precioUnitario: original.precioUnitario
+  }] : [];
+  const [lineas, actualizar] = useState(() => anteriores.length
+    ? anteriores.map(x => ({ platilloId: x.platilloId, cantidad: x.cantidad }))
+    : [{ platilloId: '', cantidad: 1 }]);
 
-  // Filtra solo platillos disponibles, conservando el actual si está en edición
-  const opciones = ps.filter((p) => p.disponible || p._id === actual);
-  const [plato, elegir] = useState(actual || "");
-  const [cantidad, contar] = useState(original?.cantidad || 1);
-
-  // Respeta el precio histórico de la comanda si el platillo no cambió al editar
-  const unitario =
-    plato && plato === actual
-      ? original.precioUnitario
-      : ps.find((p) => p._id === plato)?.precio || 0;
+  const opciones = ps.filter(p => p.disponible || anteriores.some(x => x.platilloId === p._id));
+  const previo = id => anteriores.find(x => x.platilloId === id);
+  const precio = id => previo(id)?.precioUnitario ?? ps.find(x => x._id === id)?.precio ?? 0;
+  const total = lineas.reduce((s, l) => s + Math.round(precio(l.platilloId) * 100) * Number(l.cantidad), 0) / 100;
+  function cambiar(i, valores) {
+    actualizar(lista => lista.map((x, indice) => indice === i ? { ...x, ...valores } : x));
+  }
   const nav = useNavigate();
   const a = useAccion();
+
+  if (original?.estado === "pagado") {
+    return <Link to={"/pedidos/" + id}>Venta pagada. Ver ticket</Link>;
+  }
+
+  if (usuario.rol !== 'admin' && (usuario.rol !== 'mesero' ||
+      (original && (original.creadoPor !== usuario._id || original.estado !== 'pendiente')))) {
+    return <p className="aviso">No tienes permiso para editar esta comanda.</p>;
+  }
 
   // Normaliza los campos y envía la petición POST o PUT según exista el ID
   function enviar(e) {
@@ -29,8 +44,8 @@ function Editor({ datos, id }) {
     const v = Object.fromEntries(new FormData(e.currentTarget));
     a.ejecutar(async () => {
       const datos = {
-        ...v,
-        cantidad: Number(v.cantidad),
+        mesaId: v.mesaId,
+        productos: lineas.map(x => ({ platilloId: x.platilloId, cantidad: Number(x.cantidad) })),
         notas: v.notas.trim(),
       };
       const pedido = id
@@ -65,33 +80,29 @@ function Editor({ datos, id }) {
             ))}
           </select>
         </Campo>
-        <Campo nombre="Platillo">
-          <select
-            name="platilloId"
-            required
-            value={plato}
-            onChange={(e) => elegir(e.target.value)}>
-            <option value="">Selecciona un platillo</option>
-            {opciones.map((p) => (
-              <option key={p._id} value={p._id}>
-                {p.nombre} ·{" "}
-                {moneda(p._id === actual ? original.precioUnitario : p.precio)}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo nombre="Cantidad">
-          <input
-            name="cantidad"
-            type="number"
-            min="1"
-            max="999"
-            step="1"
-            required
-            value={cantidad}
-            onChange={(e) => contar(e.target.value)}
-          />
-        </Campo>
+        {lineas.map((linea, i) => (
+          <fieldset key={i}>
+            <legend>Producto {i + 1}</legend>
+            <Campo nombre="Platillo">
+              <select value={linea.platilloId} required
+                onChange={e => cambiar(i, { platilloId: e.target.value })}>
+                <option value="">Selecciona un platillo</option>
+                {opciones.map(p => <option key={p._id} value={p._id}
+                  disabled={lineas.some((x, j) => i !== j && x.platilloId === p._id)}>
+                  {previo(p._id)?.nombre ?? p.nombre} · {moneda(precio(p._id))}
+                </option>)}
+              </select>
+            </Campo>
+            <Campo nombre="Cantidad">
+              <input type="number" min="1" max="999" step="1" required value={linea.cantidad}
+                onChange={e => cambiar(i, { cantidad: e.target.value })}/>
+            </Campo>
+            {lineas.length > 1 && <button type="button"
+              onClick={() => actualizar(lineas.filter((_, j) => j !== i))}>Quitar producto</button>}
+          </fieldset>
+        ))}
+        <button type="button" disabled={lineas.length >= Math.min(opciones.length, 40)}
+          onClick={() => actualizar([...lineas, { platilloId: '', cantidad: 1 }])}>Agregar producto</button>
         <Campo nombre="Notas para cocina">
           <textarea
             name="notas"
@@ -101,7 +112,7 @@ function Editor({ datos, id }) {
         </Campo>
         {/* Cálculo en vivo del importe antes de confirmar el guardado */}
         <p className="total">
-          Total estimado <strong>{moneda(unitario * Number(cantidad))}</strong>
+          Total estimado <strong>{moneda(total)}</strong>
         </p>
         <ErrorApi mensaje={a.error} />
         <div className="acciones">

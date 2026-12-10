@@ -6,7 +6,7 @@ require('dotenv').config();
 async function conectar() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
-    throw new Error('Define MONGODB_URI en backend/.env');
+    throw Object.assign(new Error(), { code: 'FALTA_MONGODB_URI' });
   }
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
 }
@@ -18,7 +18,7 @@ if (require.main === module) {
   conectar()
     .then(() => console.log('Atlas conectado:', mongoose.connection.name))
     .catch(error => {
-      console.error(error.message);
+      console.error(error.cause?.code || error.code || error.name);
       process.exitCode = 1;
     })
     .finally(() => mongoose.disconnect());

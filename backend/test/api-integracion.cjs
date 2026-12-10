@@ -9,6 +9,7 @@ const base = process.env.API_URL || 'http://localhost:3000/api/v1';
 
 test('sesion, catalogos, integridad, paginacion y ciclo de la comanda', async () => {
   // Esta marca permite identificar los datos de esta ejecución y buscar su pedido.
+  assert.ok(process.env.TEST_ADMIN_TOKEN, 'Configura TEST_ADMIN_TOKEN en la terminal de pruebas');
   const marca = randomUUID();
   let token;
 
@@ -19,8 +20,13 @@ test('sesion, catalogos, integridad, paginacion y ciclo de la comanda', async ()
     if (privado && token) headers.Authorization = 'Bearer ' + token;
     const r = await fetch(base + ruta, { method: metodo, headers, body: JSON.stringify(datos) });
     const json = await r.json();
-    assert.equal(r.status, esperado, metodo + ' ' + ruta + ' ' + JSON.stringify(json));
+    assert.equal(r.status, esperado, metodo + ' ' + ruta + ' ' + (json.error || ''));
     return json;
+  }
+
+  for (const recurso of ['mesas', 'platillos', 'pedidos']) {
+    await http('GET', '/' + recurso, 401, undefined, false);
+    await http('GET', '/' + recurso + '/000000000000000000000000', 401, undefined, false);
   }
 
   // Registro: la respuesta debe omitir el hash de la contraseña.
@@ -38,6 +44,13 @@ test('sesion, catalogos, integridad, paginacion y ciclo de la comanda', async ()
   assert.equal((await http('GET', '/auth/me', 200))._id, u._id);
   await http('GET', '/users', 200);
   await http('PATCH', '/users/' + u._id, 200, { nombre: 'Mesa de prueba' });
+
+  await http('GET', '/pedidos', 403);
+  await http('PATCH', '/users/' + u._id, 400, { rol: 'admin' });
+  const tokenCuenta = token;
+  token = process.env.TEST_ADMIN_TOKEN;
+  assert.ok(token, 'Falta TEST_ADMIN_TOKEN para la cuenta admin de pruebas');
+  assert.equal((await http('GET', '/auth/me', 200)).rol, 'admin');
 
   // Mesas: prueba el alta sin sesión (401), la capacidad cero (400) y el número
   // duplicado (409). Una mesa válida se debe poder crear, consultar y editar.
@@ -67,8 +80,16 @@ test('sesion, catalogos, integridad, paginacion y ciclo de la comanda', async ()
 
   // Precio histórico: aunque el menú cambie a 25 pesos, la comanda conserva
   // el precio original de 20. Al subir la cantidad a cuatro, el total debe ser 80.
-  await http('PATCH', '/platillos/' + p._id, 200, { precio: 25 });
+  await http('PATCH', '/platillos/' + p._id, 200, { precio: 25, nombre: marca + '-nuevo' });
   assert.equal((await http('PATCH', ruta, 200, { cantidad: 4 })).total, 80);
+
+  const mismo = await http('PATCH', ruta, 200, { platilloId: p._id.toUpperCase() });
+  assert.equal(mismo.total, 80);
+  assert.equal(mismo.nombrePlatillo, marca);
+
+  const resumen = await http('GET', '/pedidos/resumen', 200);
+  assert.equal(resumen.grupos.length, 4);
+  assert.ok(resumen.recientes.items.length <= 5);
 
   // Listado: combina la búsqueda por notas con los filtros de mesa y estado.
   // El primer resultado de la página solicitada debe ser el pedido de prueba.
@@ -83,13 +104,22 @@ test('sesion, catalogos, integridad, paginacion y ciclo de la comanda', async ()
     await http('PATCH', ruta, 200, { estado });
   }
 
-  // Limpieza: se elimina primero el pedido y se confirma su ausencia con 404.
-  // Al quedar libres sus referencias, ya se pueden eliminar la mesa y el platillo.
-  await http('DELETE', ruta, 200);
-  await http('GET', ruta, 404);
-  await http('DELETE', '/mesas/' + m._id, 200);
-  await http('DELETE', '/platillos/' + p._id, 200);
+  // Los cobros quedan en la base de pruebas. Nunca se borran ventas pagadas.
+  await http('PATCH', ruta, 409, { cantidad: 1 });
+  await http('DELETE', ruta, 409);
+  assert.equal((await http('GET', ruta, 200)).total, 80);
+  const extra = await http('POST', '/platillos', 201, { ...plato, nombre: marca + '-extra', precio: 10 });
+  const combo = await http('POST', '/pedidos', 201, { mesaId: m._id,
+    productos: [{ platilloId: p._id, cantidad: 2 }, { platilloId: extra._id, cantidad: 3 }] });
+  assert.equal(combo.total, 80);
+  await http('DELETE', '/platillos/' + extra._id, 409);
+  await http('DELETE', '/pedidos/' + combo._id, 200);
+  await http('DELETE', '/platillos/' + extra._id, 200);
+  const temporal = await http('POST', '/pedidos', 201, datos);
+  await http('DELETE', '/pedidos/' + temporal._id, 200);
+  await http('GET', '/pedidos/' + temporal._id, 404);
 
+  token = tokenCuenta;
   // Cerrar sesión debe invalidar el token anterior. Se inicia una sesión nueva
   // para eliminar la cuenta temporal y completar la prueba.
   await http('POST', '/auth/logout', 200);

@@ -25,7 +25,7 @@ async function seed() {
           $setOnInsert: { numero, capacidad: 4, ubicacion: 'Salon' },
           $inc: { __v: 1 }
         },
-        { upsert: true, new: true, session, setDefaultsOnInsert: false }
+        { upsert: true, returnDocument: 'after', session, setDefaultsOnInsert: false }
       );
       mesas.push(mesa);
     }
@@ -44,7 +44,7 @@ async function seed() {
           $setOnInsert: { nombre, categoria, precio, disponible: true },
           $inc: { __v: 1 }
         },
-        { upsert: true, new: true, session, setDefaultsOnInsert: false }
+        { upsert: true, returnDocument: 'after', session, setDefaultsOnInsert: false }
       );
       platos.push(plato);
     }
@@ -61,6 +61,7 @@ async function seed() {
         platilloId: plato._id,
         cantidad,
         notas: 'Pedido demostrativo',
+        nombrePlatillo: plato.nombre,
         precioUnitario: plato.precio,
         total: (Math.round(plato.precio * 100) * cantidad) / 100, // Evita imprecisiones decimales
         estado: estados[i % 4],
@@ -81,7 +82,7 @@ async function seed() {
 // Ejecutar seed y desconectar al finalizar
 seed()
   .catch(err => {
-    console.error(err.message);
+    console.error(err.cause?.code || err.code || err.name);
     process.exitCode = 1;
   })
   .finally(() => mongoose.disconnect());

@@ -32,7 +32,7 @@ r.post('/auth/logout', proteger, async (req, res) => {
   res.json({ sesion: 'cerrada' });
 });
 
-// Monta las rutas CRUD de /users en modo totalmente privado (privado = true)
-r.use('/users', recurso(users, esquema, true));
+// Monta las rutas CRUD de /users en modo totalmente privado
+r.use('/users', recurso(users, esquema, 'cuenta'));
 
 module.exports = r;
