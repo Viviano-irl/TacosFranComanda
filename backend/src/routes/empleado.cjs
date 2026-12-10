@@ -1,7 +1,7 @@
 const { Router } = require('express');
 const proteger = require('../middlewares/proteger.cjs');
 const admin = require('../middlewares/admin.cjs');
-const controlador = require('../controllers/empleados.cjs');
+const controlador = require('../controllers/empleado.cjs');
 
 const router = Router();
 

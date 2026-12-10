@@ -19,7 +19,7 @@ app.use('/api/v1', require('./routes/auth.cjs'));
 app.use('/api/v1', require('./routes/catalogos.cjs'));
 app.use('/api/v1/pedidos', require('./routes/pedidos.cjs'));
 // Administración de empleados y asignación de permisos.
-app.use('/api/v1/empleados', require('./routes/empleados.cjs'));
+app.use('/api/v1/empleados', require('./routes/empleado.cjs'));
 
 // Captura cualquier ruta no definida y delega un error 404 al middleware de errores
 app.use((req, res, next) => next(fallo(404, 'Ruta inexistente')));
