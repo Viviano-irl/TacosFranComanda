@@ -20,6 +20,7 @@ import Menu from "./pages/Menu.jsx";
 import Pedidos from "./pages/Pedidos.jsx";
 import FormPedido from "./pages/FormPedido.jsx";
 import Detalle from "./pages/Detalle.jsx";
+import Empleados from "./pages/empleados.jsx";
 
 // Plantilla protegida con barra de navegación principal y cierre de sesión
 function Shell({ usuario, salir }) {
@@ -38,6 +39,12 @@ function Shell({ usuario, salir }) {
               ["/pedidos", "Comandas"],
               ["/mesas", "Mesas"],
               ["/platillos", "Menú"],
+
+              // Muestra la administración únicamente a los administradores.
+              ...(usuario.rol === "admin"
+                ? [["/empleados", "Empleados"]]
+                : []),
+
             ].map(([url, label]) => (
               <NavLink key={url} end={url === "/"} to={url}>
                 {label}
@@ -158,6 +165,7 @@ function Aplicacion() {
         <Route index element={<Inicio />} />
         <Route path="mesas" element={<Mesas />} />
         <Route path="platillos" element={<Menu />} />
+        <Route path="empleados" element={<Empleados />} />
         <Route path="pedidos" element={<Pedidos />} />
         <Route path="pedidos/nuevo" element={<FormPedido />} />
         <Route path="pedidos/:id" element={<Detalle />} />

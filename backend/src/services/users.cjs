@@ -4,11 +4,16 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User.cjs');
 const { fallo } = require('../middlewares/http.cjs');
 
-//Filtra los datos del usuario para devolver únicamente los campos públicos.
+// Devuelve los datos públicos del usuario.
 function publico(u) {
-  return { _id: u._id, nombre: u.nombre, email: u.email, rol: u.rol };
+  return {
+    _id: u._id,
+    nombre: u.nombre,
+    email: u.email,
+    rol: u.rol,
+    activo: u.activo
+  };
 }
-
 //Verifica que el usuario autenticado solo consulte o modifique su propia cuenta.
 function propia(id, usuario) {
   if (id !== usuario) {
@@ -33,6 +38,10 @@ async function login({ email, password }) {
   const u = await User.findOne({ email }).select('+hash +versionSesion');
   if (!u || !(await bcrypt.compare(password, u.hash))) {
     throw fallo(401, 'Credenciales incorrectas');
+  }
+  // Evita iniciar sesión con cuentas suspendidas.
+  if (u.activo === false) {
+    throw fallo(403, 'Tu cuenta ha sido desactivada');
   }
 
   // Incluye la versión de sesión en el payload para poder invalidar tokens tras logout o cambio de clave
