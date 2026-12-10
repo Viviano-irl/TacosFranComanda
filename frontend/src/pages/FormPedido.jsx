@@ -23,6 +23,10 @@ function Editor({ datos, id }) {
   const nav = useNavigate();
   const a = useAccion();
 
+  if (original?.estado === "pagado") {
+    return <Link to={"/pedidos/" + id}>Venta pagada. Ver ticket</Link>;
+  }
+
   // Normaliza los campos y envía la petición POST o PUT según exista el ID
   function enviar(e) {
     e.preventDefault();

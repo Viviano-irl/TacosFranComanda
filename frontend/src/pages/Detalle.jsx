@@ -50,7 +50,9 @@ export default function Detalle() {
                 Total <strong>{moneda(p.total)}</strong>
               </p>
               <ErrorApi mensaje={a.error} />
-              <fieldset disabled={a.ocupado}>
+              {p.estado === "pagado" ? (
+                <p role="status">Venta pagada. Ticket de solo lectura.</p>
+              ) : <fieldset disabled={a.ocupado}>
                 <div className="acciones">
                   {/* Avanza el estado en el servidor y recarga el ticket; desaparece al llegar a pagado */}
                   {siguiente && (
@@ -86,7 +88,7 @@ export default function Detalle() {
                     Eliminar
                   </button>
                 </div>
-              </fieldset>
+              </fieldset>}
             </article>
           );
         }}

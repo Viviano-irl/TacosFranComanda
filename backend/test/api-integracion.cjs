@@ -88,12 +88,13 @@ test('sesion, catalogos, integridad, paginacion y ciclo de la comanda', async ()
     await http('PATCH', ruta, 200, { estado });
   }
 
-  // Limpieza: se elimina primero el pedido y se confirma su ausencia con 404.
-  // Al quedar libres sus referencias, ya se pueden eliminar la mesa y el platillo.
-  await http('DELETE', ruta, 200);
-  await http('GET', ruta, 404);
-  await http('DELETE', '/mesas/' + m._id, 200);
-  await http('DELETE', '/platillos/' + p._id, 200);
+  // Los cobros quedan en la base de pruebas. Nunca se borran ventas pagadas.
+  await http('PATCH', ruta, 409, { cantidad: 1 });
+  await http('DELETE', ruta, 409);
+  assert.equal((await http('GET', ruta, 200)).total, 80);
+  const temporal = await http('POST', '/pedidos', 201, datos);
+  await http('DELETE', '/pedidos/' + temporal._id, 200);
+  await http('GET', '/pedidos/' + temporal._id, 404);
 
   // Cerrar sesión debe invalidar el token anterior. Se inicia una sesión nueva
   // para eliminar la cuenta temporal y completar la prueba.

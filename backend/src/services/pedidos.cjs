@@ -59,6 +59,11 @@ async function editar(id, datos) {
       throw fallo(404, 'Pedido inexistente');
     }
 
+    if (p.estado === 'pagado') throw fallo(409, 'La comanda ya fue pagada');
+    if (datos.estado && Object.keys(datos).length !== 1) {
+      throw fallo(400, 'Cambia el estado en una petición separada');
+    }
+
     // Valida que el cambio de estado solo avance al paso inmediato siguiente
     if (
       datos.estado &&
@@ -131,12 +136,12 @@ async function listar(query) {
   };
 }
 
-//Elimina un pedido por su ID.
+// El estado forma parte del filtro para que un cobro concurrente impida borrar.
 async function borrar(id) {
-  if (!(await Pedido.findByIdAndDelete(id))) {
-    throw fallo(404, 'Pedido inexistente');
-  }
-  return { eliminado: id };
+  const eliminado = await Pedido.findOneAndDelete({ _id: id, estado: { $ne: 'pagado' } });
+  if (eliminado) return { eliminado: id };
+  if (await Pedido.exists({ _id: id })) throw fallo(409, 'La comanda ya fue pagada');
+  throw fallo(404, 'Pedido inexistente');
 }
 
 module.exports = { crear, editar, detalle, listar, borrar };
