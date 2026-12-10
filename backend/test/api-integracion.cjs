@@ -23,6 +23,11 @@ test('sesion, catalogos, integridad, paginacion y ciclo de la comanda', async ()
     return json;
   }
 
+  for (const recurso of ['mesas', 'platillos', 'pedidos']) {
+    await http('GET', '/' + recurso, 401, undefined, false);
+    await http('GET', '/' + recurso + '/000000000000000000000000', 401, undefined, false);
+  }
+
   // Registro: la respuesta debe omitir el hash de la contraseña.
   // Repetir el correo debe producir un conflicto (409).
   const cuenta = { nombre: 'Prueba', email: marca + '@example.com', password: 'Ensayo-' + marca };
