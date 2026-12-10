@@ -36,3 +36,13 @@ export const pedidos = {
     return solicitar("/pedidos?" + q);
   },
 };
+
+// Servicio exclusivo para la administración de empleados.
+export const empleados = {
+  lista: () => solicitar('/empleados'),
+
+  crear: datos => solicitar('/empleados', 'POST', datos),
+
+  actualizar: (id, datos) =>
+    solicitar('/empleados/' + id, 'PATCH', datos)
+};

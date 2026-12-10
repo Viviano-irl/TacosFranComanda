@@ -865,3 +865,20 @@ fieldset {
     font-size: 12px;
   }
 }
+
+/* Permite acomodar el menú administrativo en pantallas pequeñas */
+.barra nav {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .barra nav {
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .barra nav a {
+    font-size: 14px;
+    padding: 6px 9px;
+  }
+}
